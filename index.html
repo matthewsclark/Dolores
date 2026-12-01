@@ -102,13 +102,13 @@ header{padding:24px 0 6px}
 .trk th{text-align:left;color:var(--muted);font-weight:400;padding:6px 6px 6px 0;border-bottom:1px solid var(--faint)}
 .trk td{padding:7px 6px 7px 0;border-bottom:1px solid var(--faint);font-variant-numeric:tabular-nums}
 .trk tr.now td{color:var(--water)}
-.dots{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px}
-.dots button{aspect-ratio:1;min-height:20px;border-radius:50%;border:1.5px solid var(--muted);background:none;padding:0;cursor:pointer}
-.dots button.big2{background:var(--water);border-color:var(--water)}
-.dots button.small{background:#2f6f80;border-color:#2f6f80}
-.dots button.toss{background:var(--warn);border-color:var(--warn)}
+.dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(26px,1fr));padding:4px}
+.dots button{aspect-ratio:1;width:100%;max-width:34px;justify-self:center;border-radius:50%;border:1.5px solid var(--muted);background:none;padding:0;cursor:pointer;font-family:var(--mono);font-size:11px;line-height:1;letter-spacing:-.02em;color:var(--muted);display:grid;place-items:center}
+.dots button.big2{background:var(--water);border-color:var(--water);color:#0d1720;font-weight:500}
+.dots button.small{background:#2f6f80;border-color:#2f6f80;color:var(--fg)}
+.dots button.toss{background:var(--warn);border-color:var(--warn);color:#0d1720;font-weight:500}
 .dots button.en{box-shadow:0 0 0 2px var(--top),0 0 0 3.5px var(--fg)}
-.dots{gap:7px}
+.dots{gap:9px}
 .dots button[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:2px}
 .dots button:focus-visible{outline:2px solid var(--water);outline-offset:2px}
 .ladder{position:relative;display:grid}
@@ -273,7 +273,7 @@ svg .lbl{fill:var(--fg)}
       <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="num big" id="oddsN">—</span><span class="mono" id="oddsOf"></span></div>
       <p class="lede" id="oddsLede"></p>
       <div class="dots" id="oddsDots" role="group" aria-label="Each past spring's inflow applied to this year's starting storage"></div>
-      <div class="readout" id="oddsReadout">One dot per spring, driest first. Tap a dot to see that spring.</div>
+      <div class="readout" id="oddsReadout">One dot per spring, labeled by year (’93 = 1993), driest first. Tap a dot to see that spring.</div>
       <div class="legend"><span><span class="sw" style="background:var(--water);border-radius:50%"></span>Two weeks or more above 800 cfs</span><span><span class="sw" style="background:#2f6f80;border-radius:50%"></span>Shorter spill</span><span><span class="sw" style="background:var(--warn);border-radius:50%"></span>Toss-up, within the model’s error</span><span><span class="sw" style="background:transparent;border:1px solid var(--muted);border-radius:50%"></span>No spill</span><span id="ensoKey"><span class="sw" style="background:transparent;border-radius:50%;box-shadow:0 0 0 2px var(--fg)"></span><span id="ensoKeyT">Ringed: El Niño winter</span></span></div>
       <p class="mono" id="oddsNote"></p>
     </div>
@@ -879,7 +879,7 @@ function drawOdds(s0){
     $("ensoBut").textContent="Neutral winters have brought everything from "+fmt(lo.aj)+",000 acre-feet in "+lo.y+" to "+fmt(hi.aj)+",000 in "+hi.y+". Across all 39 springs, the index explains almost none of the inflow. The real signal is snow on the ground, and that firms up from March.";
   }
   $("ensoNote").textContent="Winters are sorted by NOAA’s Oceanic Niño Index for December–February: El Niño at +0.5 or higher, La Niña at −0.5 or lower, neutral between. "+en.length+" springs is a small sample."+(es?"":" The current index didn’t load, so this shows El Niño springs.");
-  rows.forEach(function(r){var b=h("button",(r.c==="none"?"":r.c)+(ENSO[r.y]===cur?" en":""));b.type="button";
+  rows.forEach(function(r){var b=h("button",(r.c==="none"?"":r.c)+(ENSO[r.y]===cur?" en":""),String(r.y).slice(2));b.type="button";
     var d=r.y+"’s spring"+(ENSO[r.y]==="N"?", after a neutral winter,":", after "+(ENSO[r.y]==="E"?"an El Niño":"a La Niña")+" winter,")+" brought "+r.aj+"K. On this year’s start that makes "+fmt(r.X)+"K → "+(r.c==="none"?"no spill.":r.c==="toss"?"too close to call.":"about "+fmt(r.sp)+"K spilled, roughly "+fmt(Math.min(100,r.sp/A.kday))+" days above 800 cfs.");
     b.setAttribute("aria-label",d);b.setAttribute("aria-pressed",String(ODDS_SEL===r.y));
     b.addEventListener("click",function(){ODDS_SEL=r.y;$("oddsReadout").textContent=d;host.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true")});
