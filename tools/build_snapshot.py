@@ -63,6 +63,9 @@ AWDB = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data"
 out = {"generated": now.isoformat(), "mode": "snapshot", "gauges": {}, "mcphee": {}, "diversions": [], "snow": [], "extras": {}}
 
 
+WHY = {}  # why a USGS gauge's latest flow is missing: "ice" or "season"
+
+
 def usgs_iv(sites, param, period=None, start=None):
     q = f"https://waterservices.usgs.gov/nwis/iv/?format=json&sites={sites}&parameterCd={param}"
     q += f"&period={period}" if period else f"&startDT={start}"
@@ -71,6 +74,10 @@ def usgs_iv(sites, param, period=None, start=None):
         sid = ts["sourceInfo"]["siteCode"][0]["value"]
         vals = [(ms(x["dateTime"]), float(x["value"])) for x in ts["values"][0]["value"] if float(x["value"]) > -999]
         series[sid] = vals
+        allv = ts["values"][0]["value"]
+        if allv and float(allv[-1]["value"]) <= -999:
+            q = allv[-1].get("qualifiers", [])
+            WHY[sid] = "ice" if "Ice" in q else "season" if "Ssn" in q else None
     return series
 
 
@@ -84,6 +91,7 @@ for gid, name, usid, lid, reach in GAUGES:
     if vals:
         g["series"] = [[t, v] for t, v in vals if t % 3600000 == 0]
         g["latest"] = list(vals[-1])
+    g["why"] = WHY.get(usid or "")
     if lid:
         try:
             meta = get(f"https://api.water.noaa.gov/nwps/v1/gauges/{lid}")
@@ -100,6 +108,7 @@ for gid, name, usid, lid, reach in GAUGES:
             if not g["series"] and obs:
                 g["series"] = [p for p in obs if p[0] % 3600000 == 0] or obs
                 g["latest"] = obs[-1]
+                g["seriesSource"] = "NOAA NWPS"
         except Exception as e:  # one NWS gauge failing shouldn't sink the snapshot
             print("nwps", lid, e, file=sys.stderr)
     if gid == "lostcanyon":

@@ -495,12 +495,13 @@ function loadLive(){
     var us={};
     r[0].value.timeSeries.forEach(function(ts){
       var sid=ts.sourceInfo.siteCode[0].value,raw=ts.values[0].value.filter(function(x){return +x.value>-999});
-      us[sid]={series:raw.filter(function(x){return new Date(x.dateTime).getUTCMinutes()===0}).map(function(x){return [Date.parse(x.dateTime),+x.value]}),
+      var allV=ts.values[0].value,lastQ=allV.length&&+allV[allV.length-1].value<=-999?(allV[allV.length-1].qualifiers||[]):[];
+      us[sid]={why:lastQ.indexOf("Ice")>=0?"ice":lastQ.indexOf("Ssn")>=0?"season":null,series:raw.filter(function(x){return new Date(x.dateTime).getUTCMinutes()===0}).map(function(x){return [Date.parse(x.dateTime),+x.value]}),
                latest:raw.length?[Date.parse(raw[raw.length-1].dateTime),+raw[raw.length-1].value]:null};
     });
     GAUGES.forEach(function(g,i){
       var o={name:g[1],usgs:g[2],lid:g[3],reach:g[4],series:[],latest:null,forecast:[],flood:null,stage:null};
-      if(g[2]&&us[g[2]]){o.series=us[g[2]].series;o.latest=us[g[2]].latest}
+      if(g[2]&&us[g[2]]){o.series=us[g[2]].series;o.latest=us[g[2]].latest;o.why=us[g[2]].why}
       var n=r[1][i];
       if(n){
         var meta=n[0],sf=n[1];
@@ -754,9 +755,9 @@ function tile(host,g,sub,color){
   else{var d=h("span","num","—");d.style.color=C.muted;n.appendChild(d)}
   t.appendChild(n);
   var sp=h("div");t.appendChild(sp);
-  var srcL=g.srcLabel||(g.usgs?"USGS "+g.usgs:"NWS "+g.lid);
+  var srcL=g.srcLabel||(g.usgs&&g.seriesSource!=="NOAA NWPS"?"USGS "+g.usgs:"NWS "+g.lid);
   var meta=srcL+(g.latest?" · "+when(g.latest[0]):"");
-  if(stale)meta=(g.usgs?"USGS "+g.usgs:"")+" · flow stale since "+day(g.latest[0]);
+  if(stale)meta=(g.usgs?"USGS "+g.usgs:"")+(g.why==="ice"?" · iced over: USGS has paused flow readings since "+day(g.latest[0])+", normal in winter":g.why==="season"?" · seasonal gauge, off for the winter since "+day(g.latest[0]):" · no flow reading since "+day(g.latest[0]));
   if(!g.latest&&!g.series.length)meta=(g.usgs?"USGS "+g.usgs+" · ":"")+"no live flow";
   if(!g.latest&&g.stageT)meta="USGS "+g.usgs+" · water level only · "+when(g.stageT);
   var mEl=h("span","mono",meta);if(g.latest&&!stale&&Date.now()-g.latest[0]>4*36e5){mEl.textContent="Last reading "+when(g.latest[0])+" · "+srcL;mEl.style.color=C.warn}
