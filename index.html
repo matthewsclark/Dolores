@@ -93,6 +93,15 @@ header{padding:24px 0 6px}
 .agrid input{font-family:var(--display);font-size:24px;color:var(--fg);background:rgba(0,0,0,.25);border:1px solid var(--faint);border-radius:8px;padding:6px 10px;width:100%}
 .agrid input:focus-visible{outline:2px solid var(--water);outline-offset:1px}
 .agrid input.edited{border-color:var(--water)}
+.flushbox{display:grid;gap:8px;align-content:start}
+.flushbox .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.switch{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--fg);background:none;border:0;padding:4px 0;cursor:pointer;text-align:left}
+.switch .knob{width:38px;height:22px;border-radius:999px;background:var(--faint);border:1px solid var(--muted);position:relative;flex:none;transition:background .15s}
+.switch .knob::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:transform .15s}
+.switch[aria-checked="true"] .knob{background:rgba(207,116,72,.35);border-color:var(--rock)}
+.switch[aria-checked="true"] .knob::after{transform:translateX(16px);background:var(--rock)}
+.switch:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.flushbox.off .pair{opacity:.45}
 .agrid em.conv{color:var(--water);font-size:12px;min-height:16px}
 .reset{font-family:var(--mono);font-size:12px;color:var(--muted);background:none;border:1px solid var(--faint);border-radius:999px;padding:5px 11px;cursor:pointer}
 .reset:focus-visible{outline:2px solid var(--water)}
@@ -102,6 +111,24 @@ header{padding:24px 0 6px}
 .trk th{text-align:left;color:var(--muted);font-weight:400;padding:6px 6px 6px 0;border-bottom:1px solid var(--faint)}
 .trk td{padding:7px 6px 7px 0;border-bottom:1px solid var(--faint);font-variant-numeric:tabular-nums}
 .trk tr.now td{color:var(--water)}
+.trk tbody tr{cursor:pointer}
+.trk tbody tr.sel td{color:var(--fg);background:rgba(99,199,226,.12)}
+.trk tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--water);padding-left:8px}
+.trk tbody tr:focus-visible{outline:2px solid var(--water);outline-offset:-2px}
+.bt{display:grid}
+.btrow{display:grid;grid-template-columns:34px minmax(0,1fr) 78px;gap:8px;align-items:center;min-height:30px;width:100%;background:none;border:0;border-top:1px solid var(--faint);color:var(--fg);font:inherit;padding:0 2px;text-align:left;cursor:pointer}
+.btrow:focus-visible{outline:2px solid var(--water);outline-offset:-2px}
+.btrow[aria-pressed="true"]{background:rgba(255,255,255,.06)}
+.btrow .yr{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.btrow.miss .yr,.btrow.miss .nums{color:var(--warn)}
+.btrow .nums{font-family:var(--mono);font-size:11px;text-align:right;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bttrack{position:relative;height:14px;margin:0 7px}
+.bttrack::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--faint)}
+.bttrack i{position:absolute;top:50%;display:block}
+.bttrack .ln{height:2px;margin-top:-1px;background:var(--muted);opacity:.7}
+.bttrack .pd,.bttrack .ac{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%}
+.bttrack .pd{border:1.5px solid var(--fg);background:var(--top)}
+.bttrack .ac{background:var(--water)}
 .dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(26px,1fr));padding:4px}
 .dots button{aspect-ratio:1;width:100%;max-width:34px;justify-self:center;border-radius:50%;border:1.5px solid var(--muted);background:none;padding:0;cursor:pointer;font-family:var(--mono);font-size:11px;line-height:1;letter-spacing:-.02em;color:var(--muted);display:grid;place-items:center}
 .dots button.big2{background:var(--water);border-color:var(--water);color:#0d1720;font-weight:500}
@@ -109,6 +136,7 @@ header{padding:24px 0 6px}
 .dots button.toss{background:var(--warn);border-color:var(--warn);color:#0d1720;font-weight:500}
 .dots button.en{box-shadow:0 0 0 2px var(--top),0 0 0 3.5px var(--fg)}
 .dots{gap:9px}
+@media (min-width:600px){.dots{grid-template-columns:repeat(13,minmax(0,1fr));gap:12px}.dots button{max-width:48px;font-size:14px}}
 .dots button[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:2px}
 .dots button:focus-visible{outline:2px solid var(--water);outline-offset:2px}
 .ladder{position:relative;display:grid}
@@ -292,8 +320,12 @@ svg .lbl{fill:var(--fg)}
     </div>
     <div class="card split">
       <div class="eyebrow">How far out can it be trusted?</div>
-      <p class="mono">The model run on each official forecast, 2009–2026 (17 springs), against what happened.</p>
+      <p class="lede">Each year the forecast center issues an official April–July inflow forecast on the first of the month, January through May. Here is what this model would have said from each one, 2009–2026, against what McPhee actually spilled. Tap a row in the table to pick a forecast date.</p>
       <table class="trk"><thead><tr><th>Forecast issued</th><th>Spill volume off by</th><th>Spill or not, right</th></tr></thead><tbody id="trkBody"></tbody></table>
+      <div class="eyebrow" id="btTitle" style="margin-top:6px"></div>
+      <div class="readout" id="btReadout">Tap a year for details.</div>
+      <div class="bt" id="btRows"></div>
+      <div class="legend"><span><span class="sw" style="background:transparent;border:1.5px solid var(--fg);border-radius:50%"></span>What the model said from that forecast</span><span><span class="sw" style="background:var(--water);border-radius:50%"></span>What spilled</span><span><span class="sw" style="background:var(--warn)"></span>Called spill-or-not wrong</span><span>Numbers: said → spilled, thousand af</span></div>
       <p class="mono">The official median ran high in these years: by about 40,000 af in January and February and 30,000 on April 1. Sharp changes after March, like 2019 and 2023, came from late snow the early forecasts couldn’t see.</p>
     </div>
     <div class="card split">
@@ -315,6 +347,23 @@ svg .lbl{fill:var(--fg)}
       </div>
       <div class="math" id="math"></div>
     </div>
+    <div class="card split" id="shapeCard">
+      <div class="eyebrow">Shape of the release</div>
+      <p class="lede" id="shLede"></p>
+      <div class="agrid">
+        <label for="aTarget"><span>Boating flow to hold</span><input id="aTarget" type="number" step="100" min="800" max="3000" inputmode="numeric"><em>cfs · 1,200 is the low end of good, 2,000 is great</em></label>
+        <div class="flushbox"><button type="button" class="switch" id="aFlush" role="switch" aria-checked="false"><span class="knob"></span><span>Add a flushing peak</span></button>
+          <div class="pair"><label for="aFpeak"><span>Peak</span><input id="aFpeak" type="number" step="100" min="2000" max="5000" inputmode="numeric"><em>cfs</em></label><label for="aFdays"><span>For</span><input id="aFdays" type="number" step="1" min="1" max="10" inputmode="numeric"><em>days</em></label></div></div>
+      </div>
+      <div class="mono" id="shErr" style="color:var(--bad)"></div>
+      <div class="chart" id="shChart"></div>
+      <div class="kv">
+        <div class="tile"><span class="mono">Days above 800 cfs</span><div><span class="num" id="shD800">—</span></div></div>
+        <div class="tile"><span class="mono" id="shDTl">Days at target</span><div><span class="num" id="shDT">—</span></div></div>
+        <div class="tile"><span class="mono">Flushing peak costs</span><div><span class="num" id="shCost">—</span></div><span class="mono" id="shCostSub"></span></div>
+      </div>
+      <p class="mono">Ramping rules from the Lower Dolores River Implementation, Monitoring and Evaluation Plan (2014): up no faster than 400 cfs a day to 1,200 and 1,200 a day above that; down no faster than 800 a day to 1,200 and 400 a day to 800, then two days each at 600, 400 and 200. The spill guide’s bigger flows: channel maintenance at 2,600–3,400 cfs for 7 days, floodplain flows at 3,400–4,000 for at least 3. In 2017 managers ran 4,000 cfs for three days. Real releases also follow inflow and the calendar; this is the simplest shape that obeys the rules.</p>
+    </div>
     <div class="card split" id="assume">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <div class="eyebrow">Your assumptions</div>
@@ -328,7 +377,6 @@ svg .lbl{fill:var(--fg)}
         <label for="aWrel"><span>Winter dam release</span><input id="aWrel" type="number" step="1" min="0" max="300" inputmode="numeric"><em>cfs average, Nov 10 to Apr 1 · last winter: 17</em></label>
         <label for="aWdiv"><span>Winter canal diversions</span><input id="aWdiv" type="number" step="0.5" min="0" max="40" inputmode="decimal"><em class="conv" id="cWdiv" aria-live="polite"></em><em>KAF, Nov 10 to Apr 1 · median of the last 14 winters: 9.5 · last winter: 19</em></label>
         <label for="aAvg"><span>Average April–July inflow</span><input id="aAvg" type="number" step="5" min="100" max="500" inputmode="numeric"><em>KAF · 1991–2020 mean: 255</em></label>
-        <label for="aKday"><span>Spill per boatable day</span><input id="aKday" type="number" step="0.1" min="1" max="8" inputmode="decimal"><em class="conv" id="cKday" aria-live="polite"></em><em>KAF per day above 800 cfs · fit: 3.5</em></label>
       </div>
       <div class="mono" id="aErr" style="color:var(--bad);min-height:16px"></div>
     </div>
@@ -398,7 +446,7 @@ var PEAKS=[["1911-10-05",10000],["1949-06-19",8140],["1941-05-14",8070],["1922-0
    Storage change = inflow - dam release - canal diversions - evaporation. Releases and diversions are set below, not taken from history,
    because big winter releases only happen after full years. */
 var WIN_IN=[12.2,27.3,59.7], WIN_EVAP=1.1, WIN_DAYS=141;
-var DEF={factor:0.97,x0:486,slope:0.92,wrel:15,wdiv:9.5,avg:255,kday:3.5},A=Object.assign({},DEF),AKEY="dolores-assumptions-v3";
+var DEF={factor:0.97,x0:486,slope:0.92,wrel:15,wdiv:9.5,avg:255,target:1500,flush:0,fpeak:4000,fdays:3},A=Object.assign({},DEF),AKEY="dolores-assumptions-v4";
 try{var sv=JSON.parse(localStorage.getItem(AKEY)||"null");if(sv)Object.keys(DEF).forEach(function(k){if(typeof sv[k]==="number"&&isFinite(sv[k]))A[k]=sv[k]})}catch(e){}
 function $(id){return document.getElementById(id)}
 function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
@@ -795,7 +843,7 @@ function drawStorage(host,daily,latest,proj){
   scrub(s,W,L,R,x0,x1,function(t){var p=nearest(all,t),nv=normFor(p[0]);$("storReadout").textContent=day(p[0])+" · "+(p[0]>e[0]?"projected ≈":"")+fmt(p[1])+" af total · "+fmt(p[1]/CAP*100,1)+"% full"+(nv?" · normal "+fmt(nv*1000):"")});
 }
 /* Spill model, fit to Reclamation's 1988–2026 record:
-   spill (KAF) ≈ slope × max(0, April 1 storage + April–July inflow − x0); days above 800 cfs ≈ spill ÷ kday. */
+   spill (KAF) ≈ slope × max(0, April 1 storage + April–July inflow − x0); days above 800 cfs come from shaping that volume to the ramping rules (shapeRelease). */
 function spillUpdate(){
   var SP=window.__spill||{};if(SP.base==null)return;
   var bt=SP.baseT||Date.now(),p=mtParts(bt);
@@ -812,17 +860,17 @@ function spillUpdate(){
   $("s0").textContent=fmt(s0);$("s0sub").textContent="";
   var rng=function(lo,hi,d){lo=Math.round(lo/d)*d;hi=Math.round(hi/d)*d;return lo===hi?fmt(lo):fmt(lo)+"–"+fmt(hi)};
   $("spill").textContent=spW<0.5?"0":rng(spD,spW,1);
-  $("days").textContent=spW<0.5?"0":rng(Math.min(100,spD/A.kday),Math.min(100,spW/A.kday),1);
-  var v=$("verdict"),nd=Math.round(Math.min(100,sp/A.kday));
+  $("days").textContent=spW<0.5?"0":rng(days800(spD),days800(spW),1);
+  var v=$("verdict"),nd=days800(sp);
   if(X<A.x0-60){v.textContent="McPhee likely doesn’t fill. Expect a short irrigation supply and no release.";v.style.color=C.muted}
   else if(sp<0.5){v.textContent="McPhee gets close to full but likely doesn’t spill.";v.style.color=C.warn}
   else if(sp<30){v.textContent="A small fill-and-spill: about "+Math.max(1,nd)+" days above 800 cfs, often on short notice.";v.style.color=C.warn}
   else if(nd<45){v.textContent="A boating release of about "+nd+" days above 800 cfs.";v.style.color=C.water}
   else{v.textContent="A big release year: about "+nd+" days above 800 cfs.";v.style.color=C.water}
   if(inRunoff){v.textContent="Runoff is underway, so this rough model no longer applies. Watch DWCD’s operating plan instead.";v.style.color=C.muted}
-  $("math").textContent="Rough model from Reclamation’s daily record for 1988–2026, not DWCD’s operating plan. Spill ≈ "+A.slope.toFixed(2)+" × (April 1 storage + April–July inflow − "+fmt(A.x0)+" KAF). Tested by leaving each spring out and predicting it from the others, it misses the spill volume by about 12 KAF and called spill-or-no-spill right in 38 of 39 springs; the spill line has held steady, 477 to 486 KAF, across the 1990s, 2000s and 2010s. For a given spill, days above 800 cfs vary by about 10 either way, depending on how the release is run. April 1 storage starts from "+(SP.fromProj?"projected storage after this storm":"today’s storage")+", "+fmt(b0)+" KAF, then adds the winter. From Nov 10 to Apr 1 a typical winter brings "+fmt(WIN_IN[1])+" KAF of inflow; take away "+fmt(relK,1)+" KAF of dam release ("+fmt(A.wrel)+" cfs), "+fmt(A.wdiv,1)+" KAF of canal diversions and about 1 KAF of evaporation, and the lake nets "+sgn(WIN_IN[1]-outK,1)+" KAF. A dry winter ("+fmt(WIN_IN[0])+" KAF of inflow) nets "+sgn(WIN_IN[0]-outK,1)+"; a wet one ("+fmt(WIN_IN[2])+") nets "+sgn(WIN_IN[2]-outK,1)+". Spills put about "+A.kday.toFixed(1)+" KAF downriver for each day above 800 cfs. The estimate is tuned for November through March; from August through October, irrigation is still drawing the lake down. Once CBRFC’s April–July forecast is issued in January, that forecast will replace the slider.";
+  $("math").textContent="Rough model from Reclamation’s daily record for 1988–2026, not DWCD’s operating plan. Spill ≈ "+A.slope.toFixed(2)+" × (April 1 storage + April–July inflow − "+fmt(A.x0)+" KAF). Tested by leaving each spring out and predicting it from the others, it misses the spill volume by about 12 KAF and called spill-or-no-spill right in 38 of 39 springs; the spill line has held steady, 477 to 486 KAF, across the 1990s, 2000s and 2010s. For a given spill, days above 800 cfs vary by about 10 either way, depending on how the release is run. April 1 storage starts from "+(SP.fromProj?"projected storage after this storm":"today’s storage")+", "+fmt(b0)+" KAF, then adds the winter. From Nov 10 to Apr 1 a typical winter brings "+fmt(WIN_IN[1])+" KAF of inflow; take away "+fmt(relK,1)+" KAF of dam release ("+fmt(A.wrel)+" cfs), "+fmt(A.wdiv,1)+" KAF of canal diversions and about 1 KAF of evaporation, and the lake nets "+sgn(WIN_IN[1]-outK,1)+" KAF. A dry winter ("+fmt(WIN_IN[0])+" KAF of inflow) nets "+sgn(WIN_IN[0]-outK,1)+"; a wet one ("+fmt(WIN_IN[2])+") nets "+sgn(WIN_IN[2]-outK,1)+". Days above 800 cfs come from shaping the spill to the ramping rules at "+fmt(A.target)+" cfs"+(A.flush?", with a flushing peak":"")+"; see Shape of the release. The estimate is tuned for November through March; from August through October, irrigation is still drawing the lake down. Once CBRFC’s April–July forecast is issued in January, that forecast will replace the slider.";
   if(LADDER_SEL===null||LADDER_SEL==="This yr")$("scReadout").textContent="This year, est.: "+fmt(s0)+"K on April 1 + "+fmt(aj)+"K in spring = "+fmt(s0+aj)+"K → "+(sp<0.5?"no spill.":"about "+fmt(sp)+"K spilled, give or take "+ERR_KAF+"K.");
-  drawLadder(s0,s0d,s0w,aj,sp);drawOdds(s0);drawForecast(s0);
+  drawLadder(s0,s0d,s0w,aj,sp);drawOdds(s0);drawForecast(s0);drawShape(sp);
 }
 /* Tested by leaving each spring out, refitting, and predicting it: typical miss 12 KAF (14.6 for springs at or past the line);
    spill-or-no-spill called right in 38 of 39. Days above 800 cfs miss by about 10 for a given spill volume. */
@@ -832,13 +880,37 @@ var ENSO={"1988":"E","1989":"L","1990":"N","1991":"N","1992":"E","1993":"N","199
 /* Backtest: the model fed each official CBRFC median forecast (MPHC2, 2009-2026) and the storage known that day.
    [issue label, month, spill RMSE in KAF, spill-or-not calls right, springs] */
 var TRACK=[["January 1",1,78,12,17],["February 1",2,68,14,17],["March 1",3,57,16,17],["April 1",4,22,16,17],["May 1",5,11,16,17]];
+/* Year by year: [year, official median forecast KAF, actual April-July inflow KAF, model's spill from that forecast KAF, actual spill KAF] */
+var BT={"1":[[2009,355,255,144,43],[2010,270,246,42,23],[2011,350,275,136,47],[2012,235,120,43,0],[2013,205,84,0,0],[2014,310,174,13,0],[2016,340,243,97,22],[2017,285,348,92,182],[2018,130,47,0,0],[2019,190,455,0,118],[2020,260,94,65,0],[2021,170,85,0,0],[2022,235,146,0,0],[2023,260,526,0,225],[2024,145,114,0,0],[2025,195,109,0,0],[2026,160,61,0,0]],"2":[[2009,330,255,119,43],[2010,305,246,74,23],[2011,290,275,78,47],[2012,225,120,32,0],[2013,205,84,0,0],[2014,280,174,0,0],[2016,365,243,122,22],[2017,440,348,235,182],[2018,110,47,0,0],[2019,230,455,0,118],[2020,235,94,41,0],[2021,150,85,0,0],[2022,185,146,0,0],[2023,315,526,23,225],[2024,167,114,0,0],[2025,155,109,0,0],[2026,134,61,0,0]],"3":[[2009,330,255,117,43],[2010,275,246,45,23],[2011,255,275,46,47],[2012,240,120,45,0],[2013,165,84,0,0],[2014,280,174,0,0],[2016,295,243,60,22],[2017,440,348,239,182],[2018,113,47,0,0],[2019,330,455,17,118],[2020,190,94,0,0],[2021,132,85,0,0],[2022,168,146,0,0],[2023,345,526,46,225],[2024,167,114,0,0],[2025,135,109,0,0],[2026,120,61,0,0]],"4":[[2009,280,255,71,43],[2010,260,246,23,23],[2011,225,275,18,47],[2012,150,120,0,0],[2013,125,84,0,0],[2014,250,174,0,0],[2016,255,243,30,22],[2017,420,348,259,182],[2018,89,47,0,0],[2019,430,455,103,118],[2020,200,94,0,0],[2021,130,85,0,0],[2022,152,146,0,0],[2023,515,526,202,225],[2024,200,114,3,0],[2025,141,109,0,0],[2026,77,61,0,0]],"5":[[2009,260,255,52,43],[2010,240,246,5,23],[2011,235,275,27,47],[2012,138,120,0,0],[2013,107,84,0,0],[2014,220,174,0,0],[2016,215,243,0,22],[2017,335,348,180,182],[2018,62,47,0,0],[2019,420,455,94,118],[2020,130,94,0,0],[2021,81,85,0,0],[2022,136,146,0,0],[2023,555,526,238,225],[2024,142,114,0,0],[2025,106,109,0,0],[2026,70,61,0,0]]},BT_SEL=null,BT_YR=null;
+function drawBacktest(){
+  var t=TRACK.filter(function(x){return x[1]===BT_SEL})[0],rows=BT[BT_SEL]||[],host=$("btRows");host.innerHTML="";
+  $("btTitle").textContent="From the "+t[0]+" forecast, year by year";
+  var mx=Math.max.apply(null,rows.map(function(r){return Math.max(r[3],r[4])}))||1,pc=function(v){return (v/mx*100).toFixed(1)+"%"};
+  rows.slice().reverse().forEach(function(r){
+    var miss=(r[3]>0.5)!==(r[4]>0.5),b=h("button","btrow"+(miss?" miss":""));b.type="button";
+    b.appendChild(h("span","yr",String(r[0])));
+    var tr=h("div","bttrack"),lo=Math.min(r[3],r[4]),hi=Math.max(r[3],r[4]);
+    if(hi-lo>0.5){var ln=h("i","ln");ln.style.left=pc(lo);ln.style.width=pc(hi-lo);tr.appendChild(ln)}
+    var a=h("i","ac");a.style.left=pc(r[4]);tr.appendChild(a);
+    var pd=h("i","pd");pd.style.left=pc(r[3]);tr.appendChild(pd);
+    b.appendChild(tr);b.appendChild(h("span","nums",fmt(r[3])+" → "+fmt(r[4])+"K"));
+    var d=r[0]+": the "+t[0]+" forecast called for "+fmt(r[1])+"K of inflow; "+fmt(r[2])+"K arrived. From it the model said "+(r[3]>0.5?fmt(r[3])+"K spilled":"no spill")+"; "+(r[4]>0.5?fmt(r[4])+"K did":"none did")+".";
+    b.setAttribute("aria-label",d);b.setAttribute("aria-pressed",String(BT_YR===r[0]));
+    b.addEventListener("click",function(){BT_YR=r[0];$("btReadout").textContent=d;host.querySelectorAll(".btrow").forEach(function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true")});
+    if(BT_YR===r[0])$("btReadout").textContent=d;
+    host.appendChild(b)});
+}
 function pSpill(q,need){var pts=Object.keys(q).filter(function(k){return q[k]!=null}).map(function(k){return [q[k],+k]}).sort(function(a,b){return a[0]-b[0]});
   if(!pts.length)return null;if(need<=pts[0][0])return Math.min(.97,pts[0][1]/100+.05);var L=pts[pts.length-1];if(need>=L[0])return Math.max(.03,L[1]/100-.05);
   for(var i=1;i<pts.length;i++){if(need<=pts[i][0]){var a=pts[i-1],b=pts[i];return (a[1]+(b[1]-a[1])*(need-a[0])/((b[0]-a[0])||1))/100}}return null}
 function drawForecast(s0){
   var mo=mtParts(Date.now()).month,tb=$("trkBody");tb.innerHTML="";
-  TRACK.forEach(function(t){var tr=document.createElement("tr");if(t[1]===mo)tr.className="now";
+  if(BT_SEL===null)BT_SEL=mo>=1&&mo<=5?mo:1;
+  TRACK.forEach(function(t){var tr=document.createElement("tr");tr.className=(t[1]===mo?"now ":"")+(t[1]===BT_SEL?"sel":"");tr.tabIndex=0;tr.setAttribute("role","button");tr.setAttribute("aria-pressed",String(t[1]===BT_SEL));
+    var pick=function(){BT_SEL=t[1];tb.querySelectorAll("tr").forEach(function(x){x.classList.remove("sel");x.setAttribute("aria-pressed","false")});tr.classList.add("sel");tr.setAttribute("aria-pressed","true");drawBacktest()};
+    tr.addEventListener("click",pick);tr.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
     [t[0],"±"+t[2]+"K af",t[3]+" of "+t[4]].forEach(function(x){tr.appendChild(h("td",null,x))});tb.appendChild(tr)});
+  drawBacktest();
   var cb=(window.__D&&window.__D.extras&&window.__D.extras.cbrfc)||null,fc=cb&&(cb.official||cb.esp),card=$("fcCard");
   if(!fc||!fc.q||fc.q["50"]==null){card.hidden=true;return}
   var q=fc.q,need=A.x0-s0,p=pSpill(q,need),med=q["50"];
@@ -850,7 +922,7 @@ function drawForecast(s0){
 function drawOdds(s0){
   var host=$("oddsDots");host.innerHTML="";
   var f=function(x){return A.slope*Math.max(0,x-A.x0)};
-  var rows=HIST.map(function(r){var X=s0+r[2],sp=f(X),c=sp>=14*A.kday?"big2":sp>ERR_KAF?"small":Math.abs(X-A.x0)<=ERR_KAF/A.slope?"toss":"none";return {y:r[0],aj:r[2],X:X,sp:sp,c:c}}).sort(function(a,b){return a.aj-b.aj});
+  var rows=HIST.map(function(r){var X=s0+r[2],sp=f(X),c=days800(sp)>=14?"big2":sp>ERR_KAF?"small":Math.abs(X-A.x0)<=ERR_KAF/A.slope?"toss":"none";return {y:r[0],aj:r[2],X:X,sp:sp,c:c}}).sort(function(a,b){return a.aj-b.aj});
   var n=function(c,from){return rows.filter(function(r){return r.c===c&&(!from||r.y>=from)}).length};
   var big=n("big2"),small=n("small"),toss=n("toss"),tot=rows.length,rec=rows.filter(function(r){return r.y>=2000}).length;
   $("oddsN").textContent=(big+small)+" of "+tot;
@@ -880,11 +952,61 @@ function drawOdds(s0){
   }
   $("ensoNote").textContent="Winters are sorted by NOAA’s Oceanic Niño Index for December–February: El Niño at +0.5 or higher, La Niña at −0.5 or lower, neutral between. "+en.length+" springs is a small sample."+(es?"":" The current index didn’t load, so this shows El Niño springs.");
   rows.forEach(function(r){var b=h("button",(r.c==="none"?"":r.c)+(ENSO[r.y]===cur?" en":""),String(r.y).slice(2));b.type="button";
-    var d=r.y+"’s spring"+(ENSO[r.y]==="N"?", after a neutral winter,":", after "+(ENSO[r.y]==="E"?"an El Niño":"a La Niña")+" winter,")+" brought "+r.aj+"K. On this year’s start that makes "+fmt(r.X)+"K → "+(r.c==="none"?"no spill.":r.c==="toss"?"too close to call.":"about "+fmt(r.sp)+"K spilled, roughly "+fmt(Math.min(100,r.sp/A.kday))+" days above 800 cfs.");
+    var d=r.y+"’s spring"+(ENSO[r.y]==="N"?", after a neutral winter,":", after "+(ENSO[r.y]==="E"?"an El Niño":"a La Niña")+" winter,")+" brought "+r.aj+"K. On this year’s start that makes "+fmt(r.X)+"K → "+(r.c==="none"?"no spill.":r.c==="toss"?"too close to call.":"about "+fmt(r.sp)+"K spilled, roughly "+days800(r.sp)+" days above 800 cfs.");
     b.setAttribute("aria-label",d);b.setAttribute("aria-pressed",String(ODDS_SEL===r.y));
     b.addEventListener("click",function(){ODDS_SEL=r.y;$("oddsReadout").textContent=d;host.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true")});
     if(ODDS_SEL===r.y)$("oddsReadout").textContent=d;
     host.appendChild(b)});
+}
+/* Release shaped to the Lower Dolores ramping criteria. V in KAF, flows in cfs, one value per day. */
+var K=1.9835/1000;
+function buildRelease(T,h,flush,P,D){
+  var q=[],c=0,up=function(to){while(true){var n=c<1200?Math.min(c+400,1200,to):Math.min(c+1200,to);if(n>=to){c=to;return}c=n;q.push(c)}},
+      down=function(to){while(true){var n=c>1200?Math.max(c-800,1200,to):Math.max(c-400,to);if(n<=to){c=to;return}c=n;q.push(c)}};
+  up(T);var h1=flush?Math.ceil(h/2):h,i;
+  for(i=0;i<h1;i++)q.push(T);
+  if(flush){up(P);for(i=0;i<D;i++)q.push(P);down(T);for(i=0;i<h-h1;i++)q.push(T)}
+  if(T>800){down(800);q.push(800)}
+  [600,400,200].forEach(function(l){if(l<T){q.push(l);q.push(l)}});
+  return q}
+function vol(q){return q.reduce(function(a,b){return a+b},0)*K}
+function shapeRelease(V,T,flush,P,D){
+  var out=null,tryT=function(t,fl){var minH=fl?2:1,v1=vol(buildRelease(t,minH,fl,P,D));if(v1>V)return null;
+    var hh=minH+Math.floor((V-v1)/(t*K)),q=buildRelease(t,hh,fl,P,D);
+    return {q:q,T:t,flush:fl,d800:q.filter(function(x){return x>=800}).length,dT:q.filter(function(x){return x>=t}).length,vol:vol(q)}};
+  if(V<0.5)return null;
+  if(flush&&P>T){out=tryT(T,true);if(out&&out.dT-D<5)out=null;if(out)return out}
+  for(var t=T;t>=400;t-=100){out=tryT(t,false);if(out){out.lowered=t<T;out.noFlush=!!flush;return out}}
+  return null}
+function days800(V){var r=shapeRelease(V,A.target,A.flush,A.fpeak,A.fdays);return r?r.d800:0}
+function drawShape(V){
+  var host=$("shChart");host.innerHTML="";
+  $("aFlush").setAttribute("aria-checked",String(!!A.flush));$("aFlush").parentNode.classList.toggle("off",!A.flush);
+  var r=shapeRelease(V,A.target,A.flush,A.fpeak,A.fdays),plain=shapeRelease(V,A.target,0,A.fpeak,A.fdays);
+  $("shDTl").textContent="Days at "+fmt(r?r.T:A.target)+"+ cfs";
+  if(!r){$("shLede").textContent=V<0.5?"No spill at this slider setting, so there’s nothing to shape. Drag the spring inflow up to see a release.":"About "+fmt(V)+",000 acre-feet isn’t enough for a release that follows the ramping rules; it would go out as a few days of low flows.";
+    $("shD800").textContent="0";$("shDT").textContent="0";$("shCost").textContent="—";$("shCostSub").textContent="";return}
+  var first=r.q.findIndex(function(x){return x>=r.T})+1;
+  var t="With about "+fmt(V)+",000 acre-feet to spill, a release that follows the ramping rules reaches "+fmt(r.T)+" cfs on day "+first+" and lasts "+r.q.length+" days in all, "+r.d800+" of them above 800 cfs.";
+  if(r.lowered)t+=" There isn’t enough water to hold "+fmt(A.target)+" cfs, so it tops out at "+fmt(r.T)+".";
+  if(r.flush)t+=" The "+fmt(A.fpeak)+" cfs peak for "+A.fdays+" "+(A.fdays===1?"day":"days")+", with its ramps, takes water that would otherwise hold boating flows.";
+  else if(A.flush)t+=" There isn’t enough water for the flushing peak and five days of boating flows, so the peak is left out.";
+  $("shLede").textContent=t;
+  $("shD800").textContent=r.d800;$("shDT").textContent=r.dT;
+  var probe=shapeRelease(V,A.target,1,A.fpeak,A.fdays),cost=probe&&probe.flush&&plain?plain.d800-probe.d800:null;
+  $("shCost").textContent=cost==null?"—":cost+(cost===1?" day":" days");
+  $("shCostSub").textContent=cost==null?"not enough water":"above 800 cfs: "+plain.d800+" → "+probe.d800;
+  var W=Math.max(280,host.clientWidth),H=170,L=6,R=44,T0=14,B=22,n=r.q.length,ymax=Math.max.apply(null,r.q)*1.12;
+  var X=function(i){return L+i/n*(W-L-R)},Y=function(v){return T0+(1-v/ymax)*(H-T0-B)};
+  var s=el("svg",{viewBox:"0 0 "+W+" "+H,width:"100%",role:"img","aria-label":"Daily release: "+r.q.length+" days, "+r.d800+" above 800 cfs"},host);
+  var d="M"+X(0)+" "+Y(0);r.q.forEach(function(v,i){d+=" L"+X(i).toFixed(1)+" "+Y(v).toFixed(1)+" L"+X(i+1).toFixed(1)+" "+Y(v).toFixed(1)});d+=" L"+X(n)+" "+Y(0)+" Z";
+  el("path",{d:d,fill:C.water,"fill-opacity":".3",stroke:C.water,"stroke-width":1.5,"stroke-linejoin":"round"},s);
+  if(r.flush){var a=r.q.findIndex(function(x){return x>r.T}),b2=r.q.length-1-r.q.slice().reverse().findIndex(function(x){return x>r.T});
+    var d2="M"+X(a)+" "+Y(r.T);for(var i=a;i<=b2;i++){d2+=" L"+X(i).toFixed(1)+" "+Y(r.q[i]).toFixed(1)+" L"+X(i+1).toFixed(1)+" "+Y(r.q[i]).toFixed(1)}d2+=" L"+X(b2+1)+" "+Y(r.T)+" Z";
+    el("path",{d:d2,fill:C.rock,"fill-opacity":".75"},s)}
+  el("line",{x1:L,x2:W-R,y1:Y(800),y2:Y(800),stroke:C.warn,"stroke-dasharray":"3 3"},s);txt(s,W-R+6,Y(800)+4,"800",{fill:C.warn});
+  txt(s,W-R+6,Y(r.T)+4,r.T>=1000?(r.T/1000)+"K":r.T);if(r.flush)txt(s,W-R+6,Y(A.fpeak)+4,(A.fpeak/1000)+"K",{fill:C.rock});
+  txt(s,L,H-6,"day 1");txt(s,W-R,H-6,"day "+n,{"text-anchor":"end"});
 }
 var LADDER_ALL=false, LADDER_SEL=null;
 function drawLadder(s0,s0d,s0w,aj,sp){
@@ -943,11 +1065,10 @@ function drawBands(host,marks){
 $("aj").addEventListener("input",function(){LADDER_SEL=null;spillUpdate()});
 var DATA=null,t,RANGE="storm",HRANGE="14";
 document.querySelectorAll("[data-hr]").forEach(function(b){b.addEventListener("click",function(){HRANGE=b.getAttribute("data-hr");draw()})});
-var AIN={aFactor:"factor",aX0:"x0",aSlope:"slope",aWrel:"wrel",aWdiv:"wdiv",aAvg:"avg",aKday:"kday"};
+var AIN={aFactor:"factor",aX0:"x0",aSlope:"slope",aWrel:"wrel",aWdiv:"wdiv",aAvg:"avg",aTarget:"target",aFpeak:"fpeak",aFdays:"fdays"};
 /* live cfs equivalents for the two volume fields: 1 cfs for a day = 1.9835 af */
 function updConv(){
-  var k=parseFloat($("aKday").value),d=parseFloat($("aWdiv").value);
-  $("cKday").textContent=isFinite(k)&&k>0?"≈ "+fmt(k*1000/1.9835)+" cfs average release while spilling":"";
+  var d=parseFloat($("aWdiv").value);
   $("cWdiv").textContent=isFinite(d)&&d>=0?"≈ "+fmt(d*1000/1.9835/WIN_DAYS)+" cfs average, Nov 10 to Apr 1":"";
 }
 function syncInputs(){Object.keys(AIN).forEach(function(id){var k=AIN[id];$(id).value=A[k];$(id).classList.toggle("edited",A[k]!==DEF[k])});updConv()}
@@ -957,6 +1078,7 @@ Object.keys(AIN).forEach(function(id){$(id).addEventListener("input",function(){
   if(!isFinite(v)||v<+inp.min||v>+inp.max){$("aErr").textContent="Enter a number between "+inp.min+" and "+inp.max+".";return}
   $("aErr").textContent="";A[k]=v;inp.classList.toggle("edited",v!==DEF[k]);saveA();draw()})});
 $("aReset").addEventListener("click",function(){A=Object.assign({},DEF);try{localStorage.removeItem(AKEY)}catch(e){}$("aErr").textContent="";syncInputs();draw()});
+$("aFlush").addEventListener("click",function(){A.flush=A.flush?0:1;saveA();draw()});
 syncInputs();
 function setRange(r){RANGE=r;$("rStorm").setAttribute("aria-pressed",r==="storm");$("rSeason").setAttribute("aria-pressed",r!=="storm");$("storTitle").textContent=r==="storm"?"Total storage · this storm":"Total storage · last 4 months";draw()}
 $("rStorm").addEventListener("click",function(){setRange("storm")});
