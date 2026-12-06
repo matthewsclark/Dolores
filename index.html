@@ -527,10 +527,15 @@ function loadLive(){
     r[4].forEach(function(j,i){if(!j||!j.ResultList||!j.ResultList[0])return;var s=j.ResultList[0];var rec={id:DIV[i][0],name:DIV[i][1],value:s.measValue,unit:s.units,t:s.measDateTime};
       if(i===0)out.mcphee.latest=rec;else if(i===1)out.mcphee.releaseNow=rec;else out.diversions.push(rec)});
     var by={},hby={};(r[5]||[]).forEach(function(s){by[s.stationTriplet]=s});(r[6]||[]).forEach(function(s){hby[s.stationTriplet]=s});
+    var snapSnow={};((r[10]&&r[10].snow)||[]).forEach(function(s){snapSnow[s.id]=s});
     SNOW.forEach(function(s){var rec={id:s[0],name:s[1],elev:s[2],manual:/SNOW$/.test(s[0])};
       ((by[s[0]]||{}).data||[]).forEach(function(e){rec[e.stationElement.elementCode]=e.values.map(function(v){return [v.date,v.value==null?null:v.value,v.median==null?null:v.median]})});
       rec.hourly={};((hby[s[0]]||{}).data||[]).forEach(function(e){var v=e.values.filter(function(x){return x.value!=null});if(v.length)rec.hourly[e.stationElement.elementCode]=[v[v.length-1].date,v[v.length-1].value]});
+      var ss=snapSnow[s[0]];
+      if(ss){["WTEQ","SNWD","PREC"].forEach(function(k){if(!(rec[k]&&rec[k].length)&&ss[k]&&ss[k].length)rec[k]=ss[k];
+        var sh=(ss.hourly||{})[k];if(sh&&(!rec.hourly[k]||sh[0]>rec.hourly[k][0]))rec.hourly[k]=sh})}
       out.snow.push(rec)});
+    out.snowDown=!(r[5]&&r[5].length)||!(r[6]&&r[6].length);
     if(!out.mcphee.latest)throw new Error("no storage");
     return out;
   });
@@ -651,6 +656,8 @@ function render(D){
     var ser=(s.WTEQ||[]).filter(function(x){return x[1]!=null}).map(function(x){return [Date.parse(x[0]),x[1]]});
     requestAnimationFrame(function(){spark(sp,ser,{color:C.snow,h:30})});
   });
+  var snNew=0;sn.forEach(function(s){var H=s.hourly||{};for(var k in H){var t=snoT(H[k][0]);if(t>snNew)snNew=t}});
+  if(D.snowDown){var dn=h("div","gap","NRCS’s snow data service isn’t answering right now. These are the last readings we saved"+(snNew?", from "+when(snNew):"")+". The page picks the live feed back up on its own.");dn.style.color=C.warn;L.insertBefore(dn,L.firstChild)}
   var gap=h("div","gap","No NRCS sensor reports snow below 9,160′ in the Dolores basin. Groundhog is a manual snow course, read about monthly in winter. The nearest SNOTEL below 9,000′ is Cascade #2 (8,990′), over the divide in the Animas basin.");L.appendChild(gap);
 
   /* headwaters hydrograph */

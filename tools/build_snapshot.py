@@ -7,6 +7,7 @@ The shape matches what the page's live loader builds.
 """
 import datetime as dt
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -147,19 +148,27 @@ for abbrev, label in [("MCPRESCO", "McPhee storage"), ("DOLBMCCO", "Release belo
 
 # --- Snow: daily with medians since Oct 1, plus the latest hourly reading per sensor
 trips = ",".join(s[0] for s in SNOW)
-daily = {s["stationTriplet"]: s for s in get(f"{AWDB}?stationTriplets={trips}&elements=WTEQ,SNWD,PREC&duration=DAILY"
-                                                 f"&beginDate={wy_start}&endDate={now:%Y-%m-%d}&centralTendencyType=MEDIAN")}
-hourly = {s["stationTriplet"]: s for s in get(f"{AWDB}?stationTriplets={trips}&elements=WTEQ,SNWD,PREC&duration=HOURLY"
-                                                  f"&beginDate={snow_hourly_begin}&endDate={now + dt.timedelta(days=1):%Y-%m-%d}")}
-for trip, name, elev in SNOW:
-    rec = {"id": trip, "name": name, "elev": elev, "manual": trip.endswith("SNOW"), "hourly": {}}
-    for e in daily.get(trip, {}).get("data", []):
-        rec[e["stationElement"]["elementCode"]] = [[v["date"], v.get("value"), v.get("median")] for v in e["values"]]
-    for e in hourly.get(trip, {}).get("data", []):
-        vals = [[v["date"], v["value"]] for v in e["values"] if v.get("value") is not None]
-        if vals:
-            rec["hourly"][e["stationElement"]["elementCode"]] = vals[-1]
-    out["snow"].append(rec)
+try:
+    daily = {s["stationTriplet"]: s for s in get(f"{AWDB}?stationTriplets={trips}&elements=WTEQ,SNWD,PREC&duration=DAILY"
+                                                     f"&beginDate={wy_start}&endDate={now:%Y-%m-%d}&centralTendencyType=MEDIAN")}
+    hourly = {s["stationTriplet"]: s for s in get(f"{AWDB}?stationTriplets={trips}&elements=WTEQ,SNWD,PREC&duration=HOURLY"
+                                                      f"&beginDate={snow_hourly_begin}&endDate={now + dt.timedelta(days=1):%Y-%m-%d}")}
+    for trip, name, elev in SNOW:
+        rec = {"id": trip, "name": name, "elev": elev, "manual": trip.endswith("SNOW"), "hourly": {}}
+        for e in daily.get(trip, {}).get("data", []):
+            rec[e["stationElement"]["elementCode"]] = [[v["date"], v.get("value"), v.get("median")] for v in e["values"]]
+        for e in hourly.get(trip, {}).get("data", []):
+            vals = [[v["date"], v["value"]] for v in e["values"] if v.get("value") is not None]
+            if vals:
+                rec["hourly"][e["stationElement"]["elementCode"]] = vals[-1]
+        out["snow"].append(rec)
+except Exception as err:
+    # NRCS is down: keep the last snow readings we saved rather than fail the whole snapshot
+    print("NRCS snow feed failed, keeping previous readings:", err)
+    try:
+        out["snow"] = json.load(open(os.path.join(os.path.dirname(__file__), "..", "snapshot.json")))["snow"]
+    except Exception:
+        out["snow"] = []
 
 # --- CBRFC April-July inflow forecast for McPhee (MPHC2). The site doesn't allow browsers to read it directly,
 # so the page gets it from this snapshot. Daily model runs (ESP) start mid-December; official forecasts are issued monthly.
